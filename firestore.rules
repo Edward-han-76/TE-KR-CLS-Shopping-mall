@@ -1,0 +1,292 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== GLOBAL PRIMITIVES ====================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'edward.han76@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isActiveMember(uid) {
+      return exists(/databases/$(database)/documents/members/$(uid)) &&
+        get(/databases/$(database)/documents/members/$(uid)).data.status == 'active';
+    }
+
+    // ==================== ENTITY VALIDATION BLUEPRINTS ====================
+    function isValidMember(data, uid) {
+      return data.keys().hasAll([
+        'uid', 'email', 'name', 'phone', 'companyName', 'businessNumber',
+        'ceoName', 'businessType', 'businessItem', 'taxEmail',
+        'postalCode', 'address', 'addressDetail', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'email', 'name', 'phone', 'companyName', 'businessNumber',
+        'ceoName', 'businessType', 'businessItem', 'taxEmail',
+        'postalCode', 'address', 'addressDetail', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.uid == uid &&
+      data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+      data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 40 &&
+      data.companyName is string && data.companyName.size() <= 120 &&
+      data.businessNumber is string && data.businessNumber.size() <= 30 &&
+      data.ceoName is string && data.ceoName.size() <= 60 &&
+      data.businessType is string && data.businessType.size() <= 80 &&
+      data.businessItem is string && data.businessItem.size() <= 80 &&
+      data.taxEmail is string && data.taxEmail.size() <= 160 &&
+      data.postalCode is string && data.postalCode.size() <= 20 &&
+      data.address is string && data.address.size() <= 240 &&
+      data.addressDetail is string && data.addressDetail.size() <= 160 &&
+      data.status is string && data.status in ['active', 'suspended'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCartItem(data, uid, cartItemId) {
+      return data.keys().hasAll([
+        'uid', 'partNumber', 'productName', 'category', 'series', 'imageUrl',
+        'quantity', 'moq', 'unitPrice', 'roleLabel', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'uid', 'partNumber', 'productName', 'category', 'series', 'imageUrl',
+        'quantity', 'moq', 'unitPrice', 'roleLabel', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.uid) &&
+      data.uid == uid &&
+      data.partNumber is string && data.partNumber.size() >= 1 && data.partNumber.size() <= 64 &&
+      data.partNumber.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.partNumber == cartItemId &&
+      data.productName is string && data.productName.size() >= 1 && data.productName.size() <= 200 &&
+      data.category is string && data.category.size() >= 1 && data.category.size() <= 40 &&
+      data.series is string && data.series.size() >= 1 && data.series.size() <= 100 &&
+      data.imageUrl is string && data.imageUrl.size() <= 300 &&
+      data.quantity is number && data.quantity >= 1 && data.quantity <= 1000000 &&
+      data.moq is number && data.moq >= 1 && data.moq <= 1000000 &&
+      data.unitPrice is number && data.unitPrice >= 0 && data.unitPrice <= 100000000 &&
+      data.roleLabel is string && data.roleLabel.size() <= 120 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidOrderLineItem(item) {
+      return item is map &&
+        item.keys().hasAll(['partNumber', 'productName', 'category', 'quantity', 'unitPrice', 'supplyAmount']) &&
+        item.keys().hasOnly(['partNumber', 'productName', 'category', 'quantity', 'unitPrice', 'supplyAmount', 'roleLabel']) &&
+        item.partNumber is string && item.partNumber.size() >= 1 && item.partNumber.size() <= 64 &&
+        item.productName is string && item.productName.size() >= 1 && item.productName.size() <= 200 &&
+        item.category is string && item.category.size() >= 1 && item.category.size() <= 40 &&
+        item.quantity is number && item.quantity >= 1 && item.quantity <= 1000000 &&
+        item.unitPrice is number && item.unitPrice >= 0 && item.unitPrice <= 100000000 &&
+        item.supplyAmount is number && item.supplyAmount >= 0 && item.supplyAmount <= 100000000000 &&
+        (!('roleLabel' in item) || (item.roleLabel is string && item.roleLabel.size() <= 120));
+    }
+
+    function isValidMemberOrder(data, orderId) {
+      return data.keys().hasAll([
+        'orderId', 'uid', 'memberEmail', 'buyerName', 'phone', 'companyName',
+        'postalCode', 'address', 'addressDetail', 'deliveryMemo',
+        'issueTaxInvoice', 'businessNumber', 'taxEmail', 'bundleLabel',
+        'itemCount', 'totalQuantity', 'summaryText', 'items',
+        'supplyAmount', 'vatAmount', 'shippingFee', 'totalAmount',
+        'emailSubject', 'emailRecipient', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'orderId', 'uid', 'memberEmail', 'buyerName', 'phone', 'companyName',
+        'postalCode', 'address', 'addressDetail', 'deliveryMemo',
+        'issueTaxInvoice', 'businessNumber', 'taxEmail', 'bundleLabel',
+        'itemCount', 'totalQuantity', 'summaryText', 'items',
+        'supplyAmount', 'vatAmount', 'shippingFee', 'totalAmount',
+        'emailSubject', 'emailRecipient', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.orderId is string && data.orderId.size() >= 1 && data.orderId.size() <= 64 &&
+      data.orderId.matches('^[a-zA-Z0-9_\\-]+$') &&
+      data.orderId == orderId &&
+      isValidId(data.uid) &&
+      data.memberEmail is string && data.memberEmail.size() >= 3 && data.memberEmail.size() <= 160 &&
+      data.buyerName is string && data.buyerName.size() >= 1 && data.buyerName.size() <= 80 &&
+      data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 40 &&
+      data.companyName is string && data.companyName.size() <= 120 &&
+      data.postalCode is string && data.postalCode.size() <= 20 &&
+      data.address is string && data.address.size() >= 1 && data.address.size() <= 240 &&
+      data.addressDetail is string && data.addressDetail.size() <= 160 &&
+      data.deliveryMemo is string && data.deliveryMemo.size() <= 300 &&
+      data.issueTaxInvoice is bool &&
+      data.businessNumber is string && data.businessNumber.size() <= 30 &&
+      data.taxEmail is string && data.taxEmail.size() <= 160 &&
+      data.bundleLabel is string && data.bundleLabel.size() <= 200 &&
+      data.itemCount is number && data.itemCount >= 1 && data.itemCount <= 50 &&
+      data.totalQuantity is number && data.totalQuantity >= 1 && data.totalQuantity <= 10000000 &&
+      data.summaryText is string && data.summaryText.size() >= 1 && data.summaryText.size() <= 500 &&
+      data.items is list && data.items.size() >= 1 && data.items.size() <= 50 &&
+      isValidOrderLineItem(data.items[0]) &&
+      data.supplyAmount is number && data.supplyAmount >= 0 && data.supplyAmount <= 100000000000 &&
+      data.vatAmount is number && data.vatAmount >= 0 && data.vatAmount <= 100000000000 &&
+      data.shippingFee is number && data.shippingFee >= 0 && data.shippingFee <= 10000000 &&
+      data.totalAmount is number && data.totalAmount >= 0 && data.totalAmount <= 100000000000 &&
+      data.emailSubject is string && data.emailSubject.size() >= 1 && data.emailSubject.size() <= 300 &&
+      data.emailRecipient is string && data.emailRecipient.size() >= 3 && data.emailRecipient.size() <= 160 &&
+      data.status is string && data.status in ['접수완료', '확인중', '출고완료', '취소요청', '취소완료'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // ==================== COLLECTION RULES ====================
+
+    // 1. Admin Registry (Console-managed only)
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list, create, update, delete: if false;
+    }
+
+    // 2. Members Collection (PII strictly isolated to owner & admin)
+    match /members/{uid} {
+      allow get: if isVerifiedUser() && isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isVerifiedUser() &&
+        isValidId(uid) &&
+        isOwner(uid) &&
+        isValidMember(incoming(), uid) &&
+        incoming().email == request.auth.token.email &&
+        incoming().status == 'active' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isVerifiedUser() &&
+        isValidId(uid) &&
+        isValidMember(incoming(), uid) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Owner updates own profile fields (cannot change status)
+          (
+            isOwner(uid) &&
+            incoming().email == existing().email &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'phone', 'companyName', 'businessNumber',
+              'ceoName', 'businessType', 'businessItem', 'taxEmail',
+              'postalCode', 'address', 'addressDetail', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Admin updates member status
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(uid);
+
+      // 2a. Member Cart Items Subcollection (Master Gate: requires active parent member)
+      match /cartItems/{cartItemId} {
+        allow get: if isVerifiedUser() && isValidId(uid) && isValidId(cartItemId) && (isOwner(uid) || isAdmin());
+        allow list: if isVerifiedUser() && isValidId(uid) && (
+          (isOwner(uid) && resource.data.uid == request.auth.uid) ||
+          isAdmin()
+        );
+
+        allow create: if isVerifiedUser() &&
+          isValidId(uid) &&
+          isValidId(cartItemId) &&
+          isOwner(uid) &&
+          isValidCartItem(incoming(), uid, cartItemId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          isActiveMember(uid);
+
+        allow update: if isVerifiedUser() &&
+          isValidId(uid) &&
+          isValidId(cartItemId) &&
+          isOwner(uid) &&
+          isValidCartItem(incoming(), uid, cartItemId) &&
+          incoming().uid == existing().uid &&
+          incoming().partNumber == existing().partNumber &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'quantity', 'moq', 'unitPrice', 'productName', 'category', 'series', 'imageUrl', 'roleLabel', 'updatedAt'
+          ]) &&
+          isActiveMember(uid);
+
+        allow delete: if isVerifiedUser() && isValidId(uid) && isValidId(cartItemId) && (isOwner(uid) || isAdmin());
+      }
+    }
+
+    // 3. Member Orders Collection (Order history per member + Admin order management)
+    match /memberOrders/{orderId} {
+      allow get: if isVerifiedUser() && isValidId(orderId) && (
+        existing().uid == request.auth.uid || isAdmin()
+      );
+      allow list: if isVerifiedUser() && (
+        resource.data.uid == request.auth.uid || isAdmin()
+      );
+
+      allow create: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidMemberOrder(incoming(), orderId) &&
+        incoming().uid == request.auth.uid &&
+        incoming().memberEmail == request.auth.token.email &&
+        incoming().status == '접수완료' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isActiveMember(request.auth.uid);
+
+      allow update: if isVerifiedUser() &&
+        isValidId(orderId) &&
+        isValidMemberOrder(incoming(), orderId) &&
+        incoming().uid == existing().uid &&
+        incoming().orderId == existing().orderId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Owner requests cancellation while order is still in initial '접수완료' state (terminal states locked)
+          (
+            existing().uid == request.auth.uid &&
+            existing().status == '접수완료' &&
+            incoming().status == '취소요청' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          // Action 2: Admin updates order processing status
+          (
+            isAdmin() &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+
+      allow delete: if false;
+    }
+  }
+}

@@ -1,0 +1,406 @@
+{
+  "entities": {
+    "Member": {
+      "title": "Member",
+      "description": "Registered B2B member profile with contact, shipping, and optional electronic tax invoice defaults.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the member."
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Verified Google account email address."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Member or contact person name."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Contact phone number."
+        },
+        "companyName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Company or business name."
+        },
+        "businessNumber": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Business registration number for tax invoices."
+        },
+        "ceoName": {
+          "type": "string",
+          "maxLength": 60,
+          "description": "Representative/CEO name."
+        },
+        "businessType": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Business type (업태)."
+        },
+        "businessItem": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Business item (종목)."
+        },
+        "taxEmail": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Email address for receiving electronic tax invoices."
+        },
+        "postalCode": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Default shipping postal code."
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 240,
+          "description": "Default shipping base address."
+        },
+        "addressDetail": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Default shipping detailed address."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "suspended"],
+          "description": "Membership status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when member joined."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest profile update."
+        }
+      },
+      "required": [
+        "uid",
+        "email",
+        "name",
+        "phone",
+        "companyName",
+        "businessNumber",
+        "ceoName",
+        "businessType",
+        "businessItem",
+        "taxEmail",
+        "postalCode",
+        "address",
+        "addressDetail",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CartItem": {
+      "title": "CartItem",
+      "description": "A single TE Connectivity part number saved in a member's persistent shopping cart.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "partNumber": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "TE Connectivity part number."
+        },
+        "productName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200,
+          "description": "Product display name."
+        },
+        "category": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Product category (PCB/Plug/Cap/액서서리)."
+        },
+        "series": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Connector series name."
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Product photo URL."
+        },
+        "quantity": {
+          "type": "number",
+          "description": "Requested quantity (at least MOQ)."
+        },
+        "moq": {
+          "type": "number",
+          "description": "Minimum order quantity."
+        },
+        "unitPrice": {
+          "type": "number",
+          "description": "Applied KRW unit price for the current quantity."
+        },
+        "roleLabel": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Optional role label when added from a connector set."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when item was added to cart."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of latest quantity update."
+        }
+      },
+      "required": [
+        "uid",
+        "partNumber",
+        "productName",
+        "category",
+        "series",
+        "imageUrl",
+        "quantity",
+        "moq",
+        "unitPrice",
+        "roleLabel",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MemberOrder": {
+      "title": "MemberOrder",
+      "description": "Order history record created by a registered member upon submitting a purchase request.",
+      "type": "object",
+      "properties": {
+        "orderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Unique order reference ID."
+        },
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Owner Firebase Auth UID."
+        },
+        "memberEmail": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160,
+          "description": "Member email address."
+        },
+        "buyerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80,
+          "description": "Buyer or contact name."
+        },
+        "phone": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "description": "Contact phone number."
+        },
+        "companyName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Company name."
+        },
+        "postalCode": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Shipping postal code."
+        },
+        "address": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "description": "Shipping base address."
+        },
+        "addressDetail": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Shipping detailed address."
+        },
+        "deliveryMemo": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Delivery or order memo."
+        },
+        "issueTaxInvoice": {
+          "type": "boolean",
+          "description": "Whether electronic tax invoice issuance was requested."
+        },
+        "businessNumber": {
+          "type": "string",
+          "maxLength": 30,
+          "description": "Business registration number."
+        },
+        "taxEmail": {
+          "type": "string",
+          "maxLength": 160,
+          "description": "Email address for electronic tax invoice."
+        },
+        "bundleLabel": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Set or cart label."
+        },
+        "itemCount": {
+          "type": "number",
+          "description": "Number of distinct line items in the order."
+        },
+        "totalQuantity": {
+          "type": "number",
+          "description": "Total quantity across all line items."
+        },
+        "summaryText": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500,
+          "description": "Concise line-item summary string."
+        },
+        "items": {
+          "type": "array",
+          "description": "Bounded array (1 to 50) of ordered line item summaries."
+        },
+        "supplyAmount": {
+          "type": "number",
+          "description": "Supply amount in KRW."
+        },
+        "vatAmount": {
+          "type": "number",
+          "description": "VAT amount (10%) in KRW."
+        },
+        "shippingFee": {
+          "type": "number",
+          "description": "Shipping fee in KRW."
+        },
+        "totalAmount": {
+          "type": "number",
+          "description": "Total payable amount including VAT and shipping in KRW."
+        },
+        "emailSubject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300,
+          "description": "Dispatched email subject line."
+        },
+        "emailRecipient": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160,
+          "description": "Order notification email recipient."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["접수완료", "확인중", "출고완료", "취소요청", "취소완료"],
+          "description": "Current processing status of the order."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when order was placed."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when order status last changed."
+        }
+      },
+      "required": [
+        "orderId",
+        "uid",
+        "memberEmail",
+        "buyerName",
+        "phone",
+        "companyName",
+        "postalCode",
+        "address",
+        "addressDetail",
+        "deliveryMemo",
+        "issueTaxInvoice",
+        "businessNumber",
+        "taxEmail",
+        "bundleLabel",
+        "itemCount",
+        "totalQuantity",
+        "summaryText",
+        "items",
+        "supplyAmount",
+        "vatAmount",
+        "shippingFee",
+        "totalAmount",
+        "emailSubject",
+        "emailRecipient",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Document marking a Firebase UID as a store administrator.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        }
+      },
+      "required": ["uid", "email"]
+    }
+  },
+  "firestore": {
+    "/members/{uid}": {
+      "schema": { "$ref": "#/entities/Member" },
+      "description": "Member registration and PII profile documents isolated to owner and admin."
+    },
+    "/members/{uid}/cartItems/{cartItemId}": {
+      "schema": { "$ref": "#/entities/CartItem" },
+      "description": "Member shopping cart subcollection storing selected TE part numbers and quantities."
+    },
+    "/memberOrders/{orderId}": {
+      "schema": { "$ref": "#/entities/MemberOrder" },
+      "description": "Member purchase order history records readable by owner and manageable by admin."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Administrator role registry (server/console-managed)."
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "TE-PARTS 커넥터 전문 부품몰",
+  "description": "TE Connectivity PCB 헤더, Plug, Cap, 액서서리 커넥터 전문 B2B 전자부품 쇼핑몰 — 수량별 단가, TE.com 기술 사양·카달로그·도면, 관리자 엑셀 일괄 업데이트 및 전자세금계산서 주문 이메일 발송 지원",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
